@@ -45,6 +45,7 @@ class ContactGroup {
       contacts: contactsCopy,
     );
   }
+
   ContactGroup._internal({
     required this.id,
     required this.label,
@@ -100,7 +101,8 @@ class ContactGroupsModel {
   ContactGroupsModel() : _listsNotifier = ValueNotifier(generateSeedData());
   final ValueNotifier<List<ContactGroup>> _listsNotifier;
 
-  ValueNotifier<List<ContactGroup>> get listNotifier => _listsNotifier;
+  ValueNotifier<List<ContactGroup>> get listsNotifier => _listsNotifier;
+
   List<ContactGroup> get lists => _listsNotifier.value;
 
   ContactGroup findContactList(int id) {

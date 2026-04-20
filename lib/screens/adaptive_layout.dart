@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:rolodex/screens/contacts.dart';
 
 import 'contact_groups.dart';
 
@@ -14,7 +15,7 @@ class AdaptiveLayout extends StatefulWidget {
 class _AdaptiveLayoutState extends State<AdaptiveLayout> {
   int selectedListId = 0;
 
-  void _onContactLisrSelected(int listId) {
+  void _onContactListSelected(int listId) {
     setState(() {
       selectedListId = listId;
     });
@@ -29,7 +30,7 @@ class _AdaptiveLayoutState extends State<AdaptiveLayout> {
         if (isLargeScreen) {
           return _buildLargeScreenLayout(); // temp
         } else {
-          return const ContactGroupsPage();
+          return const ContactListsPage(listId: 0);
         }
       },
     );
@@ -41,9 +42,20 @@ class _AdaptiveLayoutState extends State<AdaptiveLayout> {
       child: SafeArea(
         child: Row(
           children: [
-            const SizedBox(width: 320, child: Text('Sidebar')),
+            const SizedBox(
+              width: 320,
+              child: Text(
+                'Sidebar',
+                style: TextStyle(color: CupertinoColors.placeholderText),
+              ),
+            ),
             Container(width: 1, color: CupertinoColors.separator),
-            const Expanded(child: Text('Details')),
+            const Expanded(
+              child: Text(
+                'Details',
+                style: TextStyle(color: CupertinoColors.placeholderText),
+              ),
+            ),
           ],
         ),
       ),
