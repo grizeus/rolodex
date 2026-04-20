@@ -80,8 +80,8 @@ class ContactGroup {
 final allPhone = ContactGroup(
   id: 0,
   permanent: true,
-  label: 'All iPhone',
-  title: 'iPhone',
+  label: 'iPhone',
+  title: 'All contacts',
   contacts: allContacts.toList(),
 );
 

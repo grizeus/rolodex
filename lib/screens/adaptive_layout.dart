@@ -1,6 +1,6 @@
 import 'package:flutter/cupertino.dart';
-import 'package:rolodex/screens/contacts.dart';
 
+import 'contacts.dart';
 import 'contact_groups.dart';
 
 const largeScreenMinWidth = 600;
@@ -28,9 +28,9 @@ class _AdaptiveLayoutState extends State<AdaptiveLayout> {
         final isLargeScreen = constraints.maxWidth > largeScreenMinWidth;
 
         if (isLargeScreen) {
-          return _buildLargeScreenLayout(); // temp
+          return _buildLargeScreenLayout();
         } else {
-          return const ContactListsPage(listId: 0);
+          return const ContactGroupsPage();
         }
       },
     );
@@ -42,20 +42,15 @@ class _AdaptiveLayoutState extends State<AdaptiveLayout> {
       child: SafeArea(
         child: Row(
           children: [
-            const SizedBox(
+            SizedBox(
               width: 320,
-              child: Text(
-                'Sidebar',
-                style: TextStyle(color: CupertinoColors.placeholderText),
+              child: ContactGroupsSidebar(
+                selectedListId: selectedListId,
+                onListSelected: _onContactListSelected,
               ),
             ),
             Container(width: 1, color: CupertinoColors.separator),
-            const Expanded(
-              child: Text(
-                'Details',
-                style: TextStyle(color: CupertinoColors.placeholderText),
-              ),
-            ),
+            Expanded(child: ContactListDetail(listId: selectedListId)),
           ],
         ),
       ),

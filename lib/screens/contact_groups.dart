@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:rolodex/screens/contacts.dart';
 
 import '../data/contact.dart';
 import '../data/contact_group.dart';
@@ -11,9 +12,12 @@ class ContactGroupsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return _ContactGroupsView(
       selectedListId: 0,
-      onListSelected: (list) {
-        debugPrint(list.toString());
-      },
+      onListSelected: (list) => Navigator.of(context).push(
+        CupertinoPageRoute(
+          title: list.title,
+          builder: (context) => ContactListsPage(listId: list.id),
+        ),
+      ),
     );
   }
 }
@@ -27,10 +31,18 @@ class _ContactGroupsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CupertinoPageScaffold(
-      backgroundColor: CupertinoColors.extraLightBackgroundGray,
+      // backgroundColor: CupertinoColors.systemGrey,
       child: CustomScrollView(
         slivers: [
-          const CupertinoSliverNavigationBar(largeTitle: Text('Lists')),
+          const CupertinoSliverNavigationBar(
+            largeTitle: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Addressbook',
+                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 36),
+              ),
+            ),
+          ),
           SliverFillRemaining(
             child: ValueListenableBuilder<List<ContactGroup>>(
               valueListenable: contactGroupsModel.listsNotifier,
@@ -48,7 +60,7 @@ class _ContactGroupsView extends StatelessWidget {
                 );
 
                 return CupertinoListSection.insetGrouped(
-                  header: const Text('iPhone'),
+                  header: const Text('Contacts'),
                   children: [
                     for (final ContactGroup contactList in contactLists)
                       CupertinoListTile(
@@ -82,6 +94,25 @@ class _ContactGroupsView extends StatelessWidget {
           size: 18,
         ),
       ],
+    );
+  }
+}
+
+class ContactGroupsSidebar extends StatelessWidget {
+  const ContactGroupsSidebar({
+    super.key,
+    required this.selectedListId,
+    required this.onListSelected,
+  });
+
+  final int selectedListId;
+  final Function(int) onListSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return _ContactGroupsView(
+      selectedListId: selectedListId,
+      onListSelected: (list) => onListSelected(list.id),
     );
   }
 }
