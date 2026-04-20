@@ -15,9 +15,8 @@ class ContactListsPage extends StatelessWidget {
   }
 }
 
-class _ContactListView extends StatelessWidget {
+class _ContactListView extends StatefulWidget {
   const _ContactListView({
-    super.key,
     required this.listId,
     this.automaticallyImplyLeading = true,
   });
@@ -26,24 +25,54 @@ class _ContactListView extends StatelessWidget {
   final bool automaticallyImplyLeading;
 
   @override
+  State<_ContactListView> createState() => _ContactListViewState();
+}
+
+class _ContactListViewState extends State<_ContactListView> {
+  String _query = '';
+
+  AlphabetizedContactMap _alphabetize(Iterable<Contact> contacts) {
+    final AlphabetizedContactMap contactsMap = AlphabetizedContactMap();
+    for (final Contact contact in contacts) {
+      final String lastInitial = contact.lastName[0].toUpperCase();
+      if (contactsMap.containsKey(lastInitial)) {
+        contactsMap[lastInitial]!.add(contact);
+      } else {
+        contactsMap[lastInitial] = [contact];
+      }
+    }
+    return contactsMap;
+  }
+
+  @override
   Widget build(BuildContext context) {
     return CupertinoPageScaffold(
       child: ValueListenableBuilder<List<ContactGroup>>(
         valueListenable: contactGroupsModel.listsNotifier,
         builder: (context, contactGroups, child) {
           final ContactGroup contactList = contactGroupsModel.findContactList(
-            listId,
+            widget.listId,
           );
-          final AlphabetizedContactMap contacts =
-              contactList.alphabetizedContacts;
+
+          final Iterable<Contact> base = _query.isEmpty
+              ? contactList.contacts
+              : contactList.contacts.where((c) {
+                  final name = (
+                    '${c.firstName} ${c.middleName ?? ''} ${c.lastName} ${c.suffix ?? ''}'
+                  ).toLowerCase();
+                  return name.contains(_query.toLowerCase());
+                });
+
+          final AlphabetizedContactMap contacts = _alphabetize(base);
 
           return CustomScrollView(
             slivers: [
               CupertinoSliverNavigationBar.search(
                 largeTitle: Text(contactList.title),
-                automaticallyImplyLeading: automaticallyImplyLeading,
-                searchField: const CupertinoSearchTextField(
-                  suffixIcon: Icon(CupertinoIcons.mic_fill),
+                automaticallyImplyLeading: widget.automaticallyImplyLeading,
+                searchField: CupertinoSearchTextField(
+                  onChanged: (value) => setState(() => _query = value.trim()),
+                  suffixIcon: const Icon(CupertinoIcons.mic_fill),
                   suffixMode: OverlayVisibilityMode.always,
                 ),
               ),
