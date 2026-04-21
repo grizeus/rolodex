@@ -53,7 +53,7 @@ class ContactGroup {
     String? title,
     List<Contact>? contacts,
   }) : title = title ?? label,
-       _contacts = contacts ?? const <Contact>[];
+       _contacts = contacts ?? <Contact>[];
 
   final int id;
   final String label;
@@ -97,8 +97,8 @@ List<ContactGroup> generateSeedData() {
   return [allPhone, friends, work];
 }
 
-class ContactGroupsModel {
-  ContactGroupsModel() : _listsNotifier = ValueNotifier(generateSeedData());
+class ContactGroupsModel extends ChangeNotifier {
+  ContactGroupsModel() : _listsNotifier = ValueNotifier(generateSeedData()), super();
   final ValueNotifier<List<ContactGroup>> _listsNotifier;
 
   ValueNotifier<List<ContactGroup>> get listsNotifier => _listsNotifier;
@@ -109,7 +109,52 @@ class ContactGroupsModel {
     return lists[id];
   }
 
+  int _nextContactId() {
+    int maxId = -1;
+    for (final group in lists) {
+      for (final c in group._contacts) {
+        if (c.id > maxId) maxId = c.id;
+      }
+    }
+    return maxId + 1;
+  }
+
+  Contact addContactToList({
+    required int listId,
+    required String firstName,
+    String? middleName,
+    required String lastName,
+    String? suffix,
+    String? phone,
+    String? email,
+  }) {
+    final contact = Contact(
+      id: _nextContactId(),
+      firstName: firstName,
+      middleName: middleName,
+      lastName: lastName,
+      suffix: suffix,
+      phone: phone,
+      email: email,
+    );
+
+    final target = findContactList(listId);
+    target._contacts.add(contact);
+    _sortContacts(target._contacts);
+
+    if (listId != 0) {
+      final allList = findContactList(0);
+      allList._contacts.add(contact);
+      _sortContacts(allList._contacts);
+    }
+
+    _listsNotifier.notifyListeners();
+    return contact;
+  }
+
+  @override
   void dispose() {
     _listsNotifier.dispose();
+    super.dispose();
   }
 }

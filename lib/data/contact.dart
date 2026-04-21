@@ -5,6 +5,8 @@ class Contact {
     this.middleName,
     required this.lastName,
     this.suffix,
+    this.phone,
+    this.email,
   });
 
   final int id;
@@ -12,6 +14,8 @@ class Contact {
   final String? middleName;
   final String lastName;
   final String? suffix;
+  final String? phone;
+  final String? email;
 }
 
 // seeds default contacts

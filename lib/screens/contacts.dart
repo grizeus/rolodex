@@ -30,6 +30,15 @@ class _ContactListView extends StatefulWidget {
 
 class _ContactListViewState extends State<_ContactListView> {
   String _query = '';
+  final TextEditingController _firstNameController = TextEditingController();
+  final TextEditingController _lastNameController = TextEditingController();
+
+  @override
+  void dispose() {
+    _firstNameController.dispose();
+    _lastNameController.dispose();
+    super.dispose();
+  }
 
   AlphabetizedContactMap _alphabetize(Iterable<Contact> contacts) {
     final AlphabetizedContactMap contactsMap = AlphabetizedContactMap();
@@ -42,6 +51,140 @@ class _ContactListViewState extends State<_ContactListView> {
       }
     }
     return contactsMap;
+  }
+
+  void _showAddContactDialog() {
+    _firstNameController.clear();
+    _lastNameController.clear();
+
+    bool hasTriedSubmit = false;
+    final FocusNode firstNameFocus = FocusNode();
+    final FocusNode lastNameFocus = FocusNode();
+
+    showCupertinoDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final firstEmpty = _firstNameController.text.isEmpty;
+            final lastEmpty = _lastNameController.text.isEmpty;
+
+            void handleAdd() {
+              if (!firstEmpty && !lastEmpty) {
+                _submitNewContact();
+              } else {
+                setDialogState(() {
+                  hasTriedSubmit = true;
+                });
+                if (firstEmpty) {
+                  firstNameFocus.requestFocus();
+                } else {
+                  lastNameFocus.requestFocus();
+                }
+              }
+            }
+
+            return CupertinoAlertDialog(
+              title: const Text('New Contact'),
+              insetAnimationCurve: Curves.bounceOut,
+              content: Column(
+                children: [
+                  const SizedBox(height: 8),
+                  Container(
+                    decoration: hasTriedSubmit && firstEmpty
+                        ? BoxDecoration(
+                            border: Border.all(
+                              color: CupertinoColors.systemRed,
+                              width: 1,
+                            ),
+                            borderRadius: BorderRadius.circular(5),
+                          )
+                        : null,
+                    child: CupertinoTextField(
+                      controller: _firstNameController,
+                      placeholder: 'First name',
+                      autofocus: true,
+                      onChanged: (_) => setDialogState(() {}),
+                      textInputAction: TextInputAction.next,
+                    ),
+                  ),
+                  if (hasTriedSubmit && firstEmpty)
+                    const Align(
+                      alignment: AlignmentGeometry.centerLeft,
+                      child: Padding(
+                        padding: EdgeInsets.only(top: 4.0, left: 4.0),
+                        child: Text(
+                          'First name is required',
+                          style: TextStyle(
+                            color: CupertinoColors.systemRed,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                  Container(
+                    decoration: hasTriedSubmit && lastEmpty
+                        ? BoxDecoration(
+                            border: Border.all(
+                              color: CupertinoColors.systemRed,
+                              width: 1,
+                            ),
+                            borderRadius: BorderRadius.circular(5),
+                          )
+                        : null,
+                    child: CupertinoTextField(
+                      controller: _lastNameController,
+                      placeholder: 'Last name',
+                      onChanged: (_) => setDialogState(() {}),
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _submitNewContact(),
+                    ),
+                  ),
+                  if (hasTriedSubmit && lastEmpty)
+                    const Align(
+                      alignment: AlignmentGeometry.centerLeft,
+                      child: Padding(
+                        padding: EdgeInsets.only(top: 4.0, left: 4.0),
+                        child: Text(
+                          'Last name is required',
+                          style: TextStyle(
+                            color: CupertinoColors.systemRed,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              actions: [
+                CupertinoDialogAction(
+                  child: const Text('Cancel'),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+                CupertinoDialogAction(
+                  isDefaultAction: true,
+                  onPressed: handleAdd,
+                  child: const Text('Add'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _submitNewContact() {
+    final first = _firstNameController.text.trim();
+    final last = _lastNameController.text.trim();
+
+    contactGroupsModel.addContactToList(
+      listId: widget.listId,
+      firstName: first,
+      lastName: last,
+    );
+    if (mounted) Navigator.of(context).pop();
   }
 
   @override
@@ -57,9 +200,9 @@ class _ContactListViewState extends State<_ContactListView> {
           final Iterable<Contact> base = _query.isEmpty
               ? contactList.contacts
               : contactList.contacts.where((c) {
-                  final name = (
-                    '${c.firstName} ${c.middleName ?? ''} ${c.lastName} ${c.suffix ?? ''}'
-                  ).toLowerCase();
+                  final name =
+                      ('${c.firstName} ${c.middleName ?? ''} ${c.lastName} ${c.suffix ?? ''}')
+                          .toLowerCase();
                   return name.contains(_query.toLowerCase());
                 });
 
@@ -70,6 +213,11 @@ class _ContactListViewState extends State<_ContactListView> {
               CupertinoSliverNavigationBar.search(
                 largeTitle: Text(contactList.title),
                 automaticallyImplyLeading: widget.automaticallyImplyLeading,
+                trailing: CupertinoButton(
+                  padding: EdgeInsets.zero,
+                  onPressed: _showAddContactDialog,
+                  child: const Icon(CupertinoIcons.add),
+                ),
                 searchField: CupertinoSearchTextField(
                   onChanged: (value) => setState(() => _query = value.trim()),
                   suffixIcon: const Icon(CupertinoIcons.mic_fill),
