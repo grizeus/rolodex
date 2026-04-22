@@ -96,7 +96,9 @@ class _ContactListViewState extends State<_ContactListView> {
                     decoration: hasTriedSubmit && firstEmpty
                         ? BoxDecoration(
                             border: Border.all(
-                              color: CupertinoColors.systemRed,
+                              color: CupertinoColors.systemRed.resolveFrom(
+                                context,
+                              ),
                               width: 1,
                             ),
                             borderRadius: BorderRadius.circular(5),
@@ -111,14 +113,16 @@ class _ContactListViewState extends State<_ContactListView> {
                     ),
                   ),
                   if (hasTriedSubmit && firstEmpty)
-                    const Align(
+                    Align(
                       alignment: AlignmentGeometry.centerLeft,
                       child: Padding(
                         padding: EdgeInsets.only(top: 4.0, left: 4.0),
                         child: Text(
                           'First name is required',
                           style: TextStyle(
-                            color: CupertinoColors.systemRed,
+                            color: CupertinoColors.systemRed.resolveFrom(
+                              context,
+                            ),
                             fontSize: 12,
                           ),
                         ),
@@ -129,7 +133,9 @@ class _ContactListViewState extends State<_ContactListView> {
                     decoration: hasTriedSubmit && lastEmpty
                         ? BoxDecoration(
                             border: Border.all(
-                              color: CupertinoColors.systemRed,
+                              color: CupertinoColors.systemRed.resolveFrom(
+                                context,
+                              ),
                               width: 1,
                             ),
                             borderRadius: BorderRadius.circular(5),
@@ -144,14 +150,16 @@ class _ContactListViewState extends State<_ContactListView> {
                     ),
                   ),
                   if (hasTriedSubmit && lastEmpty)
-                    const Align(
+                    Align(
                       alignment: AlignmentGeometry.centerLeft,
                       child: Padding(
                         padding: EdgeInsets.only(top: 4.0, left: 4.0),
                         child: Text(
                           'Last name is required',
                           style: TextStyle(
-                            color: CupertinoColors.systemRed,
+                            color: CupertinoColors.systemRed.resolveFrom(
+                              context,
+                            ),
                             fontSize: 12,
                           ),
                         ),
