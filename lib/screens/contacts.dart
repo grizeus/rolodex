@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/services.dart';
 
 import '../data/contact_group.dart';
 import '../main.dart';
@@ -73,6 +74,7 @@ class _ContactListViewState extends State<_ContactListView> {
               if (!firstEmpty && !lastEmpty) {
                 _submitNewContact();
               } else {
+                HapticFeedback.lightImpact();
                 setDialogState(() {
                   hasTriedSubmit = true;
                 });
