@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../data/contact_group.dart';
 import '../main.dart';
 import '../data/contact.dart';
+import 'contact_details.dart';
 
 class ContactListsPage extends StatelessWidget {
   const ContactListsPage({super.key, required this.listId});
@@ -291,6 +292,11 @@ class ContactListSection extends StatelessWidget {
                 CupertinoListTile(
                   title: Text('${contact.firstName} ${contact.lastName}'),
                   padding: const EdgeInsets.fromLTRB(4, 0, 0, 0),
+                  onTap: () => Navigator.of(context).push(
+                    CupertinoPageRoute(
+                      builder: (context) => ContactDetailsPage(contactId: contact.id),
+                    ),
+                  ),
                 ),
             ],
           ),
