@@ -2,108 +2,306 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../data/contact.dart';
 
-class ContactDetailsPage extends StatelessWidget {
+class ContactDetailsPage extends StatefulWidget {
   const ContactDetailsPage({super.key, required this.contactId});
 
   final int contactId;
 
-  Contact _findContact() {
+  @override
+  State<ContactDetailsPage> createState() => _ContactDetailsPageState();
+}
+
+class _ContactDetailsPageState extends State<ContactDetailsPage> {
+  late Contact _contact;
+  bool _isEditing = false;
+
+  late final TextEditingController _firstNameController;
+  late final TextEditingController _lastNameController;
+  late final TextEditingController _phoneController;
+  late final TextEditingController _emailController;
+
+  Contact _findContact(int id) {
     return allContacts.firstWhere(
-      (c) => c.id == contactId,
-      orElse: () => Contact(id: contactId, firstName: 'Unknown', lastName: ''),
+      (c) => c.id == id,
+      orElse: () => Contact(id: id, firstName: 'Unknown', lastName: ''),
     );
   }
 
   @override
+  void initState() {
+    super.initState();
+    _contact = _findContact(widget.contactId);
+    _firstNameController = TextEditingController(text: _contact.firstName);
+    _lastNameController = TextEditingController(text: _contact.lastName);
+    _phoneController = TextEditingController(text: _contact.phone ?? '');
+    _emailController = TextEditingController(text: _contact.email ?? '');
+  }
+
+  @override
+  void dispose() {
+    _firstNameController.dispose();
+    _lastNameController.dispose();
+    _phoneController.dispose();
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  void _toggleEdit() {
+    setState(() {
+      if (_isEditing) {
+        //TODO:Save changes locally for now
+        final newFirst = _firstNameController.text.trim();
+        final newLast = _lastNameController.text.trim();
+        _contact = Contact(
+          id: _contact.id,
+          firstName: newFirst.isNotEmpty ? newFirst : _contact.firstName,
+          middleName: _contact.middleName,
+          lastName: newLast.isNotEmpty ? newLast : _contact.lastName,
+          suffix: _contact.suffix,
+          phone: _phoneController.text.trim().isEmpty
+              ? null
+              : _phoneController.text.trim(),
+          email: _emailController.text.trim().isEmpty
+              ? null
+              : _emailController.text.trim(),
+        );
+      }
+      _isEditing = !_isEditing;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final contact = _findContact();
+    final contact = _contact;
+
+    final String displayFirst = _isEditing
+        ? _firstNameController.text
+        : contact.firstName;
+    final String displayLast = _isEditing
+        ? _lastNameController.text
+        : contact.lastName;
+    final String? displayMiddle = contact.middleName;
+    final String? displaySuffix = contact.suffix;
 
     final String fullName = [
-      contact.firstName,
-      if (contact.middleName != null && contact.middleName!.isNotEmpty)
-        contact.middleName!,
-      contact.lastName,
-      if (contact.suffix != null && contact.suffix!.isNotEmpty) contact.suffix!,
-    ].join(' ');
+      displayFirst,
+      if (displayMiddle != null && displayMiddle.isNotEmpty) displayMiddle,
+      displayLast,
+      if (displaySuffix != null && displaySuffix.isNotEmpty) displaySuffix,
+    ].join(' ').trim();
 
     final textStyle = CupertinoTheme.of(context).textTheme.textStyle;
     final grey = CupertinoColors.systemGrey.resolveFrom(context);
+    final String initials = (displayFirst[0] + displayLast[0]).toUpperCase();
 
     return CupertinoPageScaffold(
+      backgroundColor: CupertinoColors.systemGroupedBackground,
+      navigationBar: CupertinoNavigationBar(
+        trailing: CupertinoButton(
+          padding: EdgeInsets.zero,
+          onPressed: _toggleEdit,
+          child: Text(_isEditing ? 'Done' : 'Edit'),
+        ),
+      ),
       child: SafeArea(
         bottom: false,
-        child: CustomScrollView(
-          slivers: [
-            CupertinoSliverNavigationBar(largeTitle: Text('')),
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12.0),
-                      child: Align(
-                        alignment: Alignment.center,
-                        child: CircleAvatar(
-                          radius: 32,
-                          backgroundColor: CupertinoColors.systemGrey,
-                          child: Text(
-                            '${contact.firstName[0].toUpperCase()}${contact.lastName[0].toUpperCase()}',
-                            style: textStyle.copyWith(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 24,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Align(
-                      alignment: Alignment.center,
-                      child: Text(
-                        fullName,
-                        style: textStyle.copyWith(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        const Icon(CupertinoIcons.phone),
-                        const SizedBox(width: 8),
-                        if (contact.phone != null)
-                          Text(contact.phone!, style: textStyle)
-                        else
-                          Text(
-                            'No phone',
-                            style: textStyle.copyWith(color: grey),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        const Icon(CupertinoIcons.envelope),
-                        const SizedBox(width: 8),
-                        if (contact.email != null)
-                          Text(contact.email!, style: textStyle)
-                        else
-                          Text(
-                            'No email',
-                            style: textStyle.copyWith(color: grey),
-                          ),
-                      ],
-                    ),
+        child: ListView(
+          children: [
+            Container(
+              margin: EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    CupertinoColors.systemGrey4,
+                    CupertinoColors.systemGrey,
                   ],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
                 ),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Column(
+                children: [
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.center,
+                    child: CircleAvatar(
+                      radius: 36,
+                      backgroundColor: CupertinoColors.systemGrey.resolveFrom(
+                        context,
+                      ),
+                      child: Text(
+                        initials,
+                        style: textStyle.copyWith(
+                          fontWeight: FontWeight.w500,
+                          fontSize: 36,
+                          color: CupertinoColors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  if (!_isEditing)
+                    Column(
+                      children: [
+                        Align(
+                          alignment: Alignment.center,
+                          child: Text(
+                            fullName,
+                            style: textStyle.copyWith(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            _buildActionButton(
+                              context,
+                              CupertinoIcons.chat_bubble_fill,
+                              'message',
+                            ),
+                            const SizedBox(width: 16),
+                            _buildActionButton(
+                              context,
+                              CupertinoIcons.phone_fill,
+                              'call',
+                            ),
+                            const SizedBox(width: 16),
+                            _buildActionButton(
+                              context,
+                              CupertinoIcons.video_camera_solid,
+                              'video',
+                            ),
+                            const SizedBox(width: 16),
+                            _buildActionButton(
+                              context,
+                              CupertinoIcons.envelope_fill,
+                              'mail',
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                    ),
+                ],
               ),
             ),
+            if (_isEditing)
+              CupertinoFormSection.insetGrouped(
+                children: [
+                  CupertinoTextFormFieldRow(
+                    controller: _firstNameController,
+                    prefix: const Text('First Name'),
+                    placeholder: 'Required',
+                    textCapitalization: TextCapitalization.words,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  CupertinoTextFormFieldRow(
+                    controller: _lastNameController,
+                    prefix: const Text('Last Name'),
+                    placeholder: 'Required',
+                    textCapitalization: TextCapitalization.words,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ],
+              ),
+            if (_isEditing)
+              CupertinoFormSection.insetGrouped(
+                children: [
+                  CupertinoTextFormFieldRow(
+                    controller: _phoneController,
+                    prefix: const Text('Phone'),
+                    placeholder: 'add phone',
+                    keyboardType: TextInputType.phone,
+                  ),
+                  CupertinoTextFormFieldRow(
+                    controller: _emailController,
+                    prefix: const Text('Email'),
+                    placeholder: 'add email',
+                    keyboardType: TextInputType.emailAddress,
+                  ),
+                ],
+              ),
+            if (!_isEditing)
+              CupertinoListSection.insetGrouped(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8.0),
+                    child: CupertinoListTile(
+                      title: const Text('phone'),
+                      subtitle: Text(
+                        (contact.phone != null && contact.phone!.isNotEmpty)
+                            ? contact.phone!
+                            : 'No phone',
+                        style: textStyle.copyWith(
+                          color:
+                              (contact.phone != null &&
+                                  contact.phone!.isNotEmpty)
+                              ? CupertinoColors.activeBlue
+                              : grey,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8.0),
+                    child: CupertinoListTile(
+                      title: const Text('email'),
+                      subtitle: Text(
+                        (contact.email != null && contact.email!.isNotEmpty)
+                            ? contact.email!
+                            : 'No email',
+                        style: textStyle.copyWith(
+                          color:
+                              (contact.email != null &&
+                                  contact.email!.isNotEmpty)
+                              ? CupertinoColors.activeBlue
+                              : grey,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            const SizedBox(height: 40),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildActionButton(BuildContext context, IconData icon, String label) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: CupertinoColors.systemGrey5.resolveFrom(context),
+            shape: BoxShape.circle,
+          ),
+          child: Center(
+            child: Icon(
+              icon,
+              color: CupertinoColors.activeBlue.resolveFrom(context),
+              size: 20,
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: CupertinoTheme.of(context).textTheme.textStyle.copyWith(
+            fontSize: 11,
+            color: CupertinoColors.activeBlue.resolveFrom(context),
+          ),
+        ),
+      ],
     );
   }
 }
