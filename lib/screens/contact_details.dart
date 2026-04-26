@@ -228,6 +228,7 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
               ),
             if (!_isEditing)
               CupertinoListSection.insetGrouped(
+              margin: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8.0),
