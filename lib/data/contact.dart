@@ -16,6 +16,30 @@ class Contact {
   final String? suffix;
   final String? phone;
   final String? email;
+
+  Map<String, Object?> toMap() {
+    return {
+      'id': id,
+      'firstName': firstName,
+      'middleName': middleName,
+      'lastName': lastName,
+      'suffix': suffix,
+      'phone': phone,
+      'email': email,
+    };
+  }
+
+  factory Contact.fromMap(Map<String, dynamic> map) {
+    return Contact(
+      id: map['id'],
+      firstName: map['firstName'],
+      middleName: map['middleName'],
+      lastName: map['lastName'],
+      suffix: map['suffix'],
+      phone: map['phone'],
+      email: map['email'],
+    );
+  }
 }
 
 // seeds default contacts
@@ -121,7 +145,13 @@ final hansSchmidt = Contact(id: 42, firstName: 'Hans', lastName: 'Schmidt');
 final priyaPatel = Contact(id: 43, firstName: 'Priya', lastName: 'Patel');
 final carlosGarcia = Contact(id: 44, firstName: 'Carlos', lastName: 'Garcia');
 final ninaVolkova = Contact(id: 45, firstName: 'Nina', lastName: 'Volkova');
-final jenniferAdams = Contact(id: 46, firstName: 'Jennifer', lastName: 'Adams', phone: '555-555-5555', email: 'jen@mail.com');
+final jenniferAdams = Contact(
+  id: 46,
+  firstName: 'Jennifer',
+  lastName: 'Adams',
+  phone: '555-555-5555',
+  email: 'jen@mail.com',
+);
 final michaelBaker = Contact(id: 47, firstName: 'Michael', lastName: 'Baker');
 final sarahCooper = Contact(id: 48, firstName: 'Sarah', lastName: 'Cooper');
 final christopherDaniel = Contact(
@@ -135,7 +165,7 @@ final jessicaEdwards = Contact(
   lastName: 'Edwards',
 );
 
-final Set<Contact> allContacts = {
+final List<Contact> allContacts = [
   johnAppleseed,
   kateBell,
   annaHaro,
@@ -187,4 +217,4 @@ final Set<Contact> allContacts = {
   sarahCooper,
   christopherDaniel,
   jessicaEdwards,
-};
+];

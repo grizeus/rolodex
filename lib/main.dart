@@ -1,10 +1,23 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'data/contact_group.dart';
+import 'data/contact.dart';
+import 'db/database_helper.dart';
+import 'db/platform_db.dart';
 import 'screens/adaptive_layout.dart';
 
 final contactGroupsModel = ContactGroupsModel();
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initPlatformDb();
+
+  await DatabaseHelper.instance.seedDatabase(allContacts, generateSeedData());
+  final dbContacts = await DatabaseHelper.instance.getAllContacts();
+  final memberships = await DatabaseHelper.instance.getGroupMemberships();
+  print('Startup: Loaded ${dbContacts.length} contacts and ${memberships.length} group membership entries.');
+  contactGroupsModel.initializeFromDb(dbContacts, memberships);
+
   runApp(const RolodexApp());
 }
 

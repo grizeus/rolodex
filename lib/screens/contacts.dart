@@ -186,11 +186,11 @@ class _ContactListViewState extends State<_ContactListView> {
     );
   }
 
-  void _submitNewContact() {
+  Future<void> _submitNewContact() async {
     final first = _firstNameController.text.trim();
     final last = _lastNameController.text.trim();
 
-    contactGroupsModel.addContactToList(
+    await contactGroupsModel.addContactToList(
       listId: widget.listId,
       firstName: first,
       lastName: last,
@@ -222,6 +222,7 @@ class _ContactListViewState extends State<_ContactListView> {
           return CustomScrollView(
             slivers: [
               CupertinoSliverNavigationBar.search(
+                transitionBetweenRoutes: false,
                 largeTitle: Text(contactList.title),
                 automaticallyImplyLeading: widget.automaticallyImplyLeading,
                 trailing: CupertinoButton(
