@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:rolodex/db/database_helper.dart';
 import '../data/contact.dart';
+import '../main.dart';
 
 class ContactDetailsPage extends StatefulWidget {
   const ContactDetailsPage({super.key, required this.contactId});
@@ -21,7 +23,7 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
   late final TextEditingController _emailController;
 
   Contact _findContact(int id) {
-    return allContacts.firstWhere(
+    return contactGroupsModel.findContactList(0).contacts.firstWhere(
       (c) => c.id == id,
       orElse: () => Contact(id: id, firstName: 'Unknown', lastName: ''),
     );
@@ -46,28 +48,36 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
     super.dispose();
   }
 
-  void _toggleEdit() {
-    setState(() {
-      if (_isEditing) {
-        //TODO:Save changes locally for now
-        final newFirst = _firstNameController.text.trim();
-        final newLast = _lastNameController.text.trim();
-        _contact = Contact(
-          id: _contact.id,
-          firstName: newFirst.isNotEmpty ? newFirst : _contact.firstName,
-          middleName: _contact.middleName,
-          lastName: newLast.isNotEmpty ? newLast : _contact.lastName,
-          suffix: _contact.suffix,
-          phone: _phoneController.text.trim().isEmpty
-              ? null
-              : _phoneController.text.trim(),
-          email: _emailController.text.trim().isEmpty
-              ? null
-              : _emailController.text.trim(),
-        );
-      }
-      _isEditing = !_isEditing;
-    });
+  Future<void> _toggleEdit() async {
+    if (_isEditing) {
+      final newFirst = _firstNameController.text.trim();
+      final newLast = _lastNameController.text.trim();
+
+      final updatedContact = Contact(
+        id: _contact.id,
+        firstName: newFirst.isNotEmpty ? newFirst : _contact.firstName,
+        middleName: _contact.middleName,
+        lastName: newLast.isNotEmpty ? newLast : _contact.lastName,
+        suffix: _contact.suffix,
+        phone: _phoneController.text.trim().isEmpty
+            ? null
+            : _phoneController.text.trim(),
+        email: _emailController.text.trim().isEmpty
+            ? null
+            : _emailController.text.trim(),
+      );
+
+      await contactGroupsModel.updateContact(updatedContact);
+
+      setState(() {
+        _contact = updatedContact;
+        _isEditing = false;
+      });
+    } else {
+      setState(() {
+        _isEditing = true;
+      });
+    }
   }
 
   @override
@@ -97,6 +107,8 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
     return CupertinoPageScaffold(
       backgroundColor: CupertinoColors.systemGroupedBackground,
       navigationBar: CupertinoNavigationBar(
+        heroTag: 'contact-details-nav-${widget.contactId}',
+        transitionBetweenRoutes: false,
         trailing: CupertinoButton(
           padding: EdgeInsets.zero,
           onPressed: _toggleEdit,
@@ -228,7 +240,7 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
               ),
             if (!_isEditing)
               CupertinoListSection.insetGrouped(
-              margin: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                margin: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8.0),

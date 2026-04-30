@@ -34,8 +34,9 @@ class _ContactGroupsView extends StatelessWidget {
       // backgroundColor: CupertinoColors.systemGrey,
       child: CustomScrollView(
         slivers: [
-          const CupertinoSliverNavigationBar(
-            largeTitle: Align(
+          CupertinoSliverNavigationBar(
+            transitionBetweenRoutes: false,
+            largeTitle: const Align(
               alignment: Alignment.centerLeft,
               child: Text(
                 'Addressbook',

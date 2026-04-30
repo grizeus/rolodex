@@ -1,6 +1,7 @@
 import 'contact.dart';
 import 'package:flutter/cupertino.dart';
 import 'dart:collection';
+import '../db/database_helper.dart';
 
 typedef AlphabetizedContactMap = SplayTreeMap<String, List<Contact>>;
 
@@ -98,7 +99,19 @@ List<ContactGroup> generateSeedData() {
 }
 
 class ContactGroupsModel extends ChangeNotifier {
-  ContactGroupsModel() : _listsNotifier = ValueNotifier(generateSeedData()), super();
+  ContactGroupsModel()
+    : _listsNotifier = ValueNotifier([
+        ContactGroup(
+          id: 0,
+          permanent: true,
+          label: 'iPhone',
+          title: 'All contacts',
+          contacts: [],
+        ),
+        ContactGroup(id: 1, label: 'Friends', contacts: []),
+        ContactGroup(id: 2, label: 'Work', contacts: []),
+      ]),
+      super();
   final ValueNotifier<List<ContactGroup>> _listsNotifier;
 
   ValueNotifier<List<ContactGroup>> get listsNotifier => _listsNotifier;
@@ -109,17 +122,33 @@ class ContactGroupsModel extends ChangeNotifier {
     return lists[id];
   }
 
-  int _nextContactId() {
-    int maxId = -1;
+ 
+
+  void initializeFromDb(
+    List<Contact> dbContacts,
+    Map<int, List<int>> memberships,
+  ) {
+    final contactById = {for (final c in dbContacts) c.id: c};
+
     for (final group in lists) {
-      for (final c in group._contacts) {
-        if (c.id > maxId) maxId = c.id;
+      group._contacts.clear();
+      if (group.id == 0) {
+        // add everything to all contacts
+        group._contacts.addAll(dbContacts);
+      } else {
+        final ids = memberships[group.id] ?? [];
+        for (final id in ids) {
+          final contact = contactById[id];
+          if (contact != null) group._contacts.add(contact);
+        }
       }
+      _sortContacts(group._contacts);
     }
-    return maxId + 1;
+
+    _listsNotifier.notifyListeners();
   }
 
-  Contact addContactToList({
+  Future<Contact> addContactToList({
     required int listId,
     required String firstName,
     String? middleName,
@@ -127,9 +156,9 @@ class ContactGroupsModel extends ChangeNotifier {
     String? suffix,
     String? phone,
     String? email,
-  }) {
-    final contact = Contact(
-      id: _nextContactId(),
+  }) async {
+    final contactToInsert = Contact(
+      id: 0,
       firstName: firstName,
       middleName: middleName,
       lastName: lastName,
@@ -137,6 +166,22 @@ class ContactGroupsModel extends ChangeNotifier {
       phone: phone,
       email: email,
     );
+
+    final newId = await DatabaseHelper.instance.insertContact(contactToInsert);
+
+    final contact = Contact(
+      id: newId,
+      firstName: firstName,
+      middleName: middleName,
+      lastName: lastName,
+      suffix: suffix,
+      phone: phone,
+      email: email,
+    );
+
+    if (listId != 0) {
+      await DatabaseHelper.instance.insertGroupMembership(listId, newId);
+    }
 
     final target = findContactList(listId);
     target._contacts.add(contact);
@@ -150,6 +195,20 @@ class ContactGroupsModel extends ChangeNotifier {
 
     _listsNotifier.notifyListeners();
     return contact;
+  }
+
+  Future<void> updateContact(Contact updatedContact) async {
+    await DatabaseHelper.instance.updateContact(updatedContact);
+    for (final group in lists) {
+      final index = group._contacts.indexWhere(
+        (c) => c.id == updatedContact.id,
+      );
+      if (index != -1) {
+        group._contacts[index] = updatedContact;
+        _sortContacts(group._contacts);
+      }
+    }
+    _listsNotifier.notifyListeners();
   }
 
   @override
