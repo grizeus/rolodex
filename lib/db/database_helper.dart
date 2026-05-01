@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../data/contact.dart';
 import '../data/contact_group.dart';
+import 'database_migrations.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
@@ -30,38 +31,11 @@ class DatabaseHelper {
   }
 
   Future _createDB(Database db, int version) async {
-    await db.execute(''' 
-      CREATE TABLE contacts (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        firstName TEXT NOT NULL,
-        middleName TEXT,
-        lastName TEXT NOT NULL,
-        suffix TEXT,
-        phone TEXT,
-        email TEXT
-      )
-      ''');
-    await db.execute('''
-      CREATE TABLE group_members (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        group_id INTEGER NOT NULL,
-        contact_id INTEGER NOT NULL,
-        UNIQUE(group_id, contact_id)
-      )
-    ''');
+    await DatabaseMigrations.applyMigrations(db, 1, version);
   }
 
   Future _upgradeDB(Database db, int oldVersion, int newVersion) async {
-    if (oldVersion < 2) {
-      await db.execute('''
-        CREATE TABLE IF NOT EXISTS group_members (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          group_id INTEGER NOT NULL,
-          contact_id INTEGER NOT NULL,
-          UNIQUE(group_id, contact_id)
-        )
-      ''');
-    }
+    await DatabaseMigrations.applyMigrations(db, oldVersion + 1, newVersion);
   }
 
   Future<Map<int, List<int>>> getGroupMemberships() async {
