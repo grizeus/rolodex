@@ -280,8 +280,47 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
                   ),
                 ],
               ),
+            if (!_isEditing)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 20),
+                child: CupertinoButton(
+                  color: CupertinoColors.systemBackground.resolveFrom(context),
+                  child: const Text(
+                    'Delete Contact',
+                    style: TextStyle(color: CupertinoColors.destructiveRed),
+                  ),
+                  onPressed: () => _showDeleteConfirmation(context),
+                ),
+              ),
             const SizedBox(height: 40),
           ],
+        ),
+      ),
+    );
+  }
+
+  void _showDeleteConfirmation(BuildContext context) {
+    showCupertinoModalPopup(
+      context: context,
+      builder: (context) => CupertinoActionSheet(
+        title: const Text('Delete Contact'),
+        message: const Text('Are you sure you want to delete this contact?'),
+        actions: [
+          CupertinoActionSheetAction(
+            isDestructiveAction: true,
+            onPressed: () async {
+              await contactGroupsModel.deleteContact(_contact.id);
+              if (mounted) {
+                Navigator.of(context).pop(); // pop action sheet
+                Navigator.of(context).pop(); // pop details page
+              }
+            },
+            child: const Text('Delete'),
+          ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          child: const Text('Cancel'),
+          onPressed: () => Navigator.of(context).pop(),
         ),
       ),
     );

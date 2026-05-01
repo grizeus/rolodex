@@ -197,6 +197,14 @@ class ContactGroupsModel extends ChangeNotifier {
     return contact;
   }
 
+  Future<void> deleteContact(int contactId) async {
+    await DatabaseHelper.instance.deleteContact(contactId);
+    for (final group in lists) {
+      group._contacts.removeWhere((c) => c.id == contactId);
+    }
+    _listsNotifier.notifyListeners();
+  }
+
   Future<void> updateContact(Contact updatedContact) async {
     await DatabaseHelper.instance.updateContact(updatedContact);
     for (final group in lists) {

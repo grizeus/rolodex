@@ -50,6 +50,24 @@ class DatabaseHelper {
     return memberships;
   }
 
+  Future<int> deleteContact(int id) async {
+    final db = await database;
+    // Delete group memberships first
+    await db.delete(
+      'group_members',
+      where: 'contact_id = ?',
+      whereArgs: [id],
+    );
+    // Then delete the contact
+    final result = await db.delete(
+      'contacts',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    print('DB: Deleted contact $id, rows affected: $result');
+    return result;
+  }
+
   Future<int> updateContact(Contact contact) async {
     final db = await database;
     final result = await db.update(
