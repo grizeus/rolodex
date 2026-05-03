@@ -7,6 +7,7 @@ class Contact {
     this.suffix,
     this.phone,
     this.email,
+    this.avatarUrl,
   });
 
   final int id;
@@ -16,6 +17,7 @@ class Contact {
   final String? suffix;
   final String? phone;
   final String? email;
+  final String? avatarUrl;
 
   Map<String, Object?> toMap() {
     return {
@@ -26,6 +28,7 @@ class Contact {
       'suffix': suffix,
       'phone': phone,
       'email': email,
+      'avatarUrl': avatarUrl,
     };
   }
 
@@ -38,6 +41,7 @@ class Contact {
       suffix: map['suffix'],
       phone: map['phone'],
       email: map['email'],
+      avatarUrl: map['avatarUrl'],
     );
   }
 }

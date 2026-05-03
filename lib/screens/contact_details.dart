@@ -18,9 +18,11 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
   bool _isEditing = false;
 
   late final TextEditingController _firstNameController;
+  late final TextEditingController _middleNameController;
   late final TextEditingController _lastNameController;
   late final TextEditingController _phoneController;
   late final TextEditingController _emailController;
+  late final TextEditingController _avatarUrlController;
 
   Contact _findContact(int id) {
     return contactGroupsModel.findContactList(0).contacts.firstWhere(
@@ -34,29 +36,36 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
     super.initState();
     _contact = _findContact(widget.contactId);
     _firstNameController = TextEditingController(text: _contact.firstName);
+    _middleNameController =
+        TextEditingController(text: _contact.middleName ?? '');
     _lastNameController = TextEditingController(text: _contact.lastName);
     _phoneController = TextEditingController(text: _contact.phone ?? '');
     _emailController = TextEditingController(text: _contact.email ?? '');
+    _avatarUrlController =
+        TextEditingController(text: _contact.avatarUrl ?? '');
   }
 
   @override
   void dispose() {
     _firstNameController.dispose();
+    _middleNameController.dispose();
     _lastNameController.dispose();
     _phoneController.dispose();
     _emailController.dispose();
+    _avatarUrlController.dispose();
     super.dispose();
   }
 
   Future<void> _toggleEdit() async {
     if (_isEditing) {
       final newFirst = _firstNameController.text.trim();
+      final newMiddle = _middleNameController.text.trim();
       final newLast = _lastNameController.text.trim();
 
       final updatedContact = Contact(
         id: _contact.id,
         firstName: newFirst.isNotEmpty ? newFirst : _contact.firstName,
-        middleName: _contact.middleName,
+        middleName: newMiddle.isEmpty ? null : newMiddle,
         lastName: newLast.isNotEmpty ? newLast : _contact.lastName,
         suffix: _contact.suffix,
         phone: _phoneController.text.trim().isEmpty
@@ -65,6 +74,9 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
         email: _emailController.text.trim().isEmpty
             ? null
             : _emailController.text.trim(),
+        avatarUrl: _avatarUrlController.text.trim().isEmpty
+            ? null
+            : _avatarUrlController.text.trim(),
       );
 
       await contactGroupsModel.updateContact(updatedContact);
@@ -90,7 +102,9 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
     final String displayLast = _isEditing
         ? _lastNameController.text
         : contact.lastName;
-    final String? displayMiddle = contact.middleName;
+    final String? displayMiddle = _isEditing
+        ? _middleNameController.text
+        : contact.middleName;
     final String? displaySuffix = contact.suffix;
 
     final String fullName = [
@@ -142,14 +156,21 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
                       backgroundColor: CupertinoColors.systemGrey.resolveFrom(
                         context,
                       ),
-                      child: Text(
-                        initials,
-                        style: textStyle.copyWith(
-                          fontWeight: FontWeight.w500,
-                          fontSize: 36,
-                          color: CupertinoColors.white,
-                        ),
-                      ),
+                      backgroundImage: (contact.avatarUrl != null &&
+                              contact.avatarUrl!.isNotEmpty)
+                          ? NetworkImage(contact.avatarUrl!)
+                          : null,
+                      child: (contact.avatarUrl == null ||
+                              contact.avatarUrl!.isEmpty)
+                          ? Text(
+                              initials,
+                              style: textStyle.copyWith(
+                                fontWeight: FontWeight.w500,
+                                fontSize: 36,
+                                color: CupertinoColors.white,
+                              ),
+                            )
+                          : null,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -213,6 +234,13 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
                     onChanged: (_) => setState(() {}),
                   ),
                   CupertinoTextFormFieldRow(
+                    controller: _middleNameController,
+                    prefix: const Text('Middle Name'),
+                    placeholder: 'Optional',
+                    textCapitalization: TextCapitalization.words,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  CupertinoTextFormFieldRow(
                     controller: _lastNameController,
                     prefix: const Text('Last Name'),
                     placeholder: 'Required',
@@ -235,6 +263,12 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
                     prefix: const Text('Email'),
                     placeholder: 'add email',
                     keyboardType: TextInputType.emailAddress,
+                  ),
+                  CupertinoTextFormFieldRow(
+                    controller: _avatarUrlController,
+                    prefix: const Text('Avatar URL'),
+                    placeholder: 'https://...',
+                    keyboardType: TextInputType.url,
                   ),
                 ],
               ),

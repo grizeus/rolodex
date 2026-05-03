@@ -156,6 +156,7 @@ class ContactGroupsModel extends ChangeNotifier {
     String? suffix,
     String? phone,
     String? email,
+    String? avatarUrl,
   }) async {
     final contactToInsert = Contact(
       id: 0,
@@ -165,6 +166,7 @@ class ContactGroupsModel extends ChangeNotifier {
       suffix: suffix,
       phone: phone,
       email: email,
+      avatarUrl: avatarUrl,
     );
 
     final newId = await DatabaseHelper.instance.insertContact(contactToInsert);
@@ -177,6 +179,7 @@ class ContactGroupsModel extends ChangeNotifier {
       suffix: suffix,
       phone: phone,
       email: email,
+      avatarUrl: avatarUrl,
     );
 
     if (listId != 0) {

@@ -214,7 +214,10 @@ class _ContactListViewState extends State<_ContactListView> {
                   final name =
                       ('${c.firstName} ${c.middleName ?? ''} ${c.lastName} ${c.suffix ?? ''}')
                           .toLowerCase();
-                  return name.contains(_query.toLowerCase());
+                  final phone = (c.phone ?? '').toLowerCase();
+                  final email = (c.email ?? '').toLowerCase();
+                  final q = _query.toLowerCase();
+                  return name.contains(q) || phone.contains(q) || email.contains(q);
                 });
 
           final AlphabetizedContactMap contacts = _alphabetize(base);

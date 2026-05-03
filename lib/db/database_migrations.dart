@@ -25,6 +25,9 @@ class DatabaseMigrations {
       )
       '''
     ],
+    3: [
+      'ALTER TABLE contacts ADD COLUMN avatarUrl TEXT;'
+    ],
   };
 
   static Future<void> applyMigrations(Database db, int startVersion, int endVersion) async {
