@@ -2,7 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 
 import '../data/contact_group.dart';
-import '../main.dart';
+import '../di.dart';
 import '../data/contact.dart';
 import 'contact_details.dart';
 
@@ -190,7 +190,7 @@ class _ContactListViewState extends State<_ContactListView> {
     final first = _firstNameController.text.trim();
     final last = _lastNameController.text.trim();
 
-    await contactGroupsModel.addContactToList(
+    await sl<ContactGroupsModel>().addContactToList(
       listId: widget.listId,
       firstName: first,
       lastName: last,
@@ -202,9 +202,9 @@ class _ContactListViewState extends State<_ContactListView> {
   Widget build(BuildContext context) {
     return CupertinoPageScaffold(
       child: ValueListenableBuilder<List<ContactGroup>>(
-        valueListenable: contactGroupsModel.listsNotifier,
+        valueListenable: sl<ContactGroupsModel>().listsNotifier,
         builder: (context, contactGroups, child) {
-          final ContactGroup contactList = contactGroupsModel.findContactList(
+          final ContactGroup contactList = sl<ContactGroupsModel>().findContactList(
             widget.listId,
           );
 

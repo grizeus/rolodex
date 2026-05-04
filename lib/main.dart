@@ -5,18 +5,23 @@ import 'data/contact.dart';
 import 'db/database_helper.dart';
 import 'db/platform_db.dart';
 import 'screens/adaptive_layout.dart';
-
-final contactGroupsModel = ContactGroupsModel();
+import 'di.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await initDI();
   await initPlatformDb();
 
-  await DatabaseHelper.instance.seedDatabase(allContacts, generateSeedData());
-  final dbContacts = await DatabaseHelper.instance.getAllContacts();
-  final memberships = await DatabaseHelper.instance.getGroupMemberships();
-  print('Startup: Loaded ${dbContacts.length} contacts and ${memberships.length} group membership entries.');
-  contactGroupsModel.initializeFromDb(dbContacts, memberships);
+  final dbHelper = sl<DatabaseHelper>();
+  final model = sl<ContactGroupsModel>();
+
+  await dbHelper.seedDatabase(allContacts, generateSeedData());
+  final dbContacts = await dbHelper.getAllContacts();
+  final memberships = await dbHelper.getGroupMemberships();
+  print(
+    'Startup: Loaded ${dbContacts.length} contacts and ${memberships.length} group membership entries.',
+  );
+  model.initializeFromDb(dbContacts, memberships);
 
   runApp(const RolodexApp());
 }

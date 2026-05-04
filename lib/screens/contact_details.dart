@@ -2,7 +2,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:rolodex/db/database_helper.dart';
 import '../data/contact.dart';
-import '../main.dart';
+import '../data/contact_group.dart';
+import '../di.dart';
 
 class ContactDetailsPage extends StatefulWidget {
   const ContactDetailsPage({super.key, required this.contactId});
@@ -25,7 +26,7 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
   late final TextEditingController _avatarUrlController;
 
   Contact _findContact(int id) {
-    return contactGroupsModel.findContactList(0).contacts.firstWhere(
+    return sl<ContactGroupsModel>().findContactList(0).contacts.firstWhere(
       (c) => c.id == id,
       orElse: () => Contact(id: id, firstName: 'Unknown', lastName: ''),
     );
@@ -79,7 +80,7 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
             : _avatarUrlController.text.trim(),
       );
 
-      await contactGroupsModel.updateContact(updatedContact);
+      await sl<ContactGroupsModel>().updateContact(updatedContact);
 
       setState(() {
         _contact = updatedContact;
@@ -343,7 +344,7 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
           CupertinoActionSheetAction(
             isDestructiveAction: true,
             onPressed: () async {
-              await contactGroupsModel.deleteContact(_contact.id);
+              await sl<ContactGroupsModel>().deleteContact(_contact.id);
               if (mounted) {
                 Navigator.of(context).pop(); // pop action sheet
                 Navigator.of(context).pop(); // pop details page
