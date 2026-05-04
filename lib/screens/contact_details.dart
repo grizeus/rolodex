@@ -1,8 +1,10 @@
+import 'dart:io';
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/contact.dart';
 import '../data/contact_group.dart';
+import '../di.dart';
+import '../services/image_service.dart';
 
 class ContactDetailsPage extends ConsumerStatefulWidget {
   const ContactDetailsPage({super.key, required this.contactId});
@@ -23,6 +25,8 @@ class _ContactDetailsPageState extends ConsumerState<ContactDetailsPage> {
   late final TextEditingController _phoneController;
   late final TextEditingController _emailController;
   late final TextEditingController _avatarUrlController;
+
+  final _imageService = sl<ImageService>();
 
   Contact _findContact(int id) {
     final groups = ref.read(contactGroupsProvider).value ?? [];
@@ -59,6 +63,23 @@ class _ContactDetailsPageState extends ConsumerState<ContactDetailsPage> {
     _emailController.dispose();
     _avatarUrlController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickImage() async {
+    final path = await _imageService.pickAndSaveImage();
+    if (path != null) {
+      setState(() {
+        _avatarUrlController.text = path;
+      });
+    }
+  }
+
+  ImageProvider? _getAvatarImage(String? avatarUrl) {
+    if (avatarUrl == null || avatarUrl.isEmpty) return null;
+    if (avatarUrl.startsWith('http')) {
+      return NetworkImage(avatarUrl);
+    }
+    return FileImage(File(avatarUrl));
   }
 
   Future<void> _toggleEdit() async {
@@ -121,7 +142,10 @@ class _ContactDetailsPageState extends ConsumerState<ContactDetailsPage> {
 
     final textStyle = CupertinoTheme.of(context).textTheme.textStyle;
     final grey = CupertinoColors.systemGrey.resolveFrom(context);
-    final String initials = (displayFirst[0] + displayLast[0]).toUpperCase();
+    
+    final String firstInitial = displayFirst.isNotEmpty ? displayFirst[0] : '';
+    final String lastInitial = displayLast.isNotEmpty ? displayLast[0] : '';
+    final String initials = (firstInitial + lastInitial).toUpperCase();
 
     return CupertinoPageScaffold(
       backgroundColor: CupertinoColors.systemGroupedBackground,
@@ -156,28 +180,48 @@ class _ContactDetailsPageState extends ConsumerState<ContactDetailsPage> {
                   const SizedBox(height: 12),
                   Align(
                     alignment: Alignment.center,
-                    child: CircleAvatar(
-                      radius: 36,
-                      backgroundColor: CupertinoColors.systemGrey.resolveFrom(
-                        context,
+                    child: Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: CupertinoColors.systemGrey.resolveFrom(context),
+                        shape: BoxShape.circle,
+                        image: (_isEditing
+                                ? _avatarUrlController.text.isNotEmpty
+                                : (contact.avatarUrl != null &&
+                                    contact.avatarUrl!.isNotEmpty))
+                            ? DecorationImage(
+                                image: _getAvatarImage(
+                                  _isEditing
+                                      ? _avatarUrlController.text
+                                      : contact.avatarUrl,
+                                )!,
+                                fit: BoxFit.cover,
+                              )
+                            : null,
                       ),
-                      backgroundImage: (contact.avatarUrl != null &&
-                              contact.avatarUrl!.isNotEmpty)
-                          ? NetworkImage(contact.avatarUrl!)
-                          : null,
-                      child: (contact.avatarUrl == null ||
-                              contact.avatarUrl!.isEmpty)
-                          ? Text(
-                              initials,
-                              style: textStyle.copyWith(
-                                fontWeight: FontWeight.w500,
-                                fontSize: 36,
-                                color: CupertinoColors.white,
+                      child: (_isEditing
+                                  ? _avatarUrlController.text.isEmpty
+                                  : (contact.avatarUrl == null ||
+                                      contact.avatarUrl!.isEmpty))
+                          ? Center(
+                              child: Text(
+                                initials,
+                                style: textStyle.copyWith(
+                                  fontWeight: FontWeight.w500,
+                                  fontSize: 36,
+                                  color: CupertinoColors.white,
+                                ),
                               ),
                             )
                           : null,
                     ),
                   ),
+                  if (_isEditing)
+                    CupertinoButton(
+                      onPressed: _pickImage,
+                      child: const Text('Change Photo'),
+                    ),
                   const SizedBox(height: 16),
                   if (!_isEditing)
                     Column(

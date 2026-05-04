@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -45,7 +46,9 @@ class _ContactListViewState extends ConsumerState<_ContactListView> {
   AlphabetizedContactMap _alphabetize(Iterable<Contact> contacts) {
     final AlphabetizedContactMap contactsMap = AlphabetizedContactMap();
     for (final Contact contact in contacts) {
-      final String lastInitial = contact.lastName[0].toUpperCase();
+      final String lastInitial = contact.lastName.isNotEmpty 
+          ? contact.lastName[0].toUpperCase()
+          : '#';
       if (contactsMap.containsKey(lastInitial)) {
         contactsMap[lastInitial]!.add(contact);
       } else {
@@ -300,6 +303,36 @@ class ContactListSection extends StatelessWidget {
             children: [
               for (final Contact contact in contacts)
                 CupertinoListTile(
+                  leading: Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: CupertinoColors.systemGrey.resolveFrom(context),
+                      shape: BoxShape.circle,
+                      image: (contact.avatarUrl != null &&
+                              contact.avatarUrl!.isNotEmpty)
+                          ? DecorationImage(
+                              image: contact.avatarUrl!.startsWith('http')
+                                  ? NetworkImage(contact.avatarUrl!)
+                                  : FileImage(File(contact.avatarUrl!)) as ImageProvider,
+                              fit: BoxFit.cover,
+                            )
+                          : null,
+                    ),
+                    child: (contact.avatarUrl == null ||
+                            contact.avatarUrl!.isEmpty)
+                        ? Center(
+                            child: Text(
+                              contact.initials,
+                              style: const TextStyle(
+                                color: CupertinoColors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          )
+                        : null,
+                  ),
                   title: Text('${contact.firstName} ${contact.lastName}'),
                   padding: const EdgeInsets.fromLTRB(4, 0, 0, 0),
                   onTap: () => Navigator.of(context).push(

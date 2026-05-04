@@ -19,6 +19,12 @@ class Contact {
   final String? email;
   final String? avatarUrl;
 
+  String get initials {
+    final first = firstName.isNotEmpty ? firstName[0] : '';
+    final last = lastName.isNotEmpty ? lastName[0] : '';
+    return (first + last).toUpperCase();
+  }
+
   Map<String, Object?> toMap() {
     return {
       'id': id,
