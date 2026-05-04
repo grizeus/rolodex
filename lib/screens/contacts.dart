@@ -46,7 +46,9 @@ class _ContactListViewState extends ConsumerState<_ContactListView> {
   AlphabetizedContactMap _alphabetize(Iterable<Contact> contacts) {
     final AlphabetizedContactMap contactsMap = AlphabetizedContactMap();
     for (final Contact contact in contacts) {
-      final String lastInitial = contact.lastName[0].toUpperCase();
+      final String lastInitial = contact.lastName.isNotEmpty 
+          ? contact.lastName[0].toUpperCase()
+          : '#';
       if (contactsMap.containsKey(lastInitial)) {
         contactsMap[lastInitial]!.add(contact);
       } else {
@@ -321,8 +323,7 @@ class ContactListSection extends StatelessWidget {
                             contact.avatarUrl!.isEmpty)
                         ? Center(
                             child: Text(
-                              (contact.firstName[0] + contact.lastName[0])
-                                  .toUpperCase(),
+                              contact.initials,
                               style: const TextStyle(
                                 color: CupertinoColors.white,
                                 fontSize: 12,

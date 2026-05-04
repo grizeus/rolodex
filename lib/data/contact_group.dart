@@ -70,7 +70,9 @@ class ContactGroup {
   AlphabetizedContactMap get alphabetizedContacts {
     final AlphabetizedContactMap contactsMap = AlphabetizedContactMap();
     for (final Contact contact in _contacts) {
-      final String lastInitial = contact.lastName[0].toUpperCase();
+      final String lastInitial = contact.lastName.isNotEmpty 
+          ? contact.lastName[0].toUpperCase()
+          : '#';
       if (contactsMap.containsKey(lastInitial)) {
         contactsMap[lastInitial]!.add(contact);
       } else {

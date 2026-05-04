@@ -142,7 +142,10 @@ class _ContactDetailsPageState extends ConsumerState<ContactDetailsPage> {
 
     final textStyle = CupertinoTheme.of(context).textTheme.textStyle;
     final grey = CupertinoColors.systemGrey.resolveFrom(context);
-    final String initials = (displayFirst[0] + displayLast[0]).toUpperCase();
+    
+    final String firstInitial = displayFirst.isNotEmpty ? displayFirst[0] : '';
+    final String lastInitial = displayLast.isNotEmpty ? displayLast[0] : '';
+    final String initials = (firstInitial + lastInitial).toUpperCase();
 
     return CupertinoPageScaffold(
       backgroundColor: CupertinoColors.systemGroupedBackground,
