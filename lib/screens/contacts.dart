@@ -1,23 +1,23 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/contact_group.dart';
-import '../di.dart';
 import '../data/contact.dart';
 import 'contact_details.dart';
 
-class ContactListsPage extends StatelessWidget {
+class ContactListsPage extends ConsumerWidget {
   const ContactListsPage({super.key, required this.listId});
 
   final int listId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return _ContactListView(listId: listId);
   }
 }
 
-class _ContactListView extends StatefulWidget {
+class _ContactListView extends ConsumerStatefulWidget {
   const _ContactListView({
     required this.listId,
     this.automaticallyImplyLeading = true,
@@ -27,10 +27,10 @@ class _ContactListView extends StatefulWidget {
   final bool automaticallyImplyLeading;
 
   @override
-  State<_ContactListView> createState() => _ContactListViewState();
+  ConsumerState<_ContactListView> createState() => _ContactListViewState();
 }
 
-class _ContactListViewState extends State<_ContactListView> {
+class _ContactListViewState extends ConsumerState<_ContactListView> {
   String _query = '';
   final TextEditingController _firstNameController = TextEditingController();
   final TextEditingController _lastNameController = TextEditingController();
@@ -190,23 +190,25 @@ class _ContactListViewState extends State<_ContactListView> {
     final first = _firstNameController.text.trim();
     final last = _lastNameController.text.trim();
 
-    await sl<ContactGroupsModel>().addContactToList(
+    final navigator = Navigator.of(context);
+
+    await ref.read(contactGroupsProvider.notifier).addContactToList(
       listId: widget.listId,
       firstName: first,
       lastName: last,
     );
-    if (mounted) Navigator.of(context).pop();
+    navigator.pop();
   }
 
   @override
   Widget build(BuildContext context) {
+    final contactGroupsAsync = ref.watch(contactGroupsProvider);
+
     return CupertinoPageScaffold(
-      child: ValueListenableBuilder<List<ContactGroup>>(
-        valueListenable: sl<ContactGroupsModel>().listsNotifier,
-        builder: (context, contactGroups, child) {
-          final ContactGroup contactList = sl<ContactGroupsModel>().findContactList(
-            widget.listId,
-          );
+      child: contactGroupsAsync.when(
+        data: (contactGroups) {
+          final contactList =
+              contactGroups.firstWhere((l) => l.id == widget.listId);
 
           final Iterable<Contact> base = _query.isEmpty
               ? contactList.contacts
@@ -217,7 +219,9 @@ class _ContactListViewState extends State<_ContactListView> {
                   final phone = (c.phone ?? '').toLowerCase();
                   final email = (c.email ?? '').toLowerCase();
                   final q = _query.toLowerCase();
-                  return name.contains(q) || phone.contains(q) || email.contains(q);
+                  return name.contains(q) ||
+                      phone.contains(q) ||
+                      email.contains(q);
                 });
 
           final AlphabetizedContactMap contacts = _alphabetize(base);
@@ -253,6 +257,8 @@ class _ContactListViewState extends State<_ContactListView> {
             ],
           );
         },
+        loading: () => const Center(child: CupertinoActivityIndicator()),
+        error: (err, stack) => Center(child: Text('Error: $err')),
       ),
     );
   }

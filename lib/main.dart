@@ -1,5 +1,5 @@
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'data/contact_group.dart';
 import 'data/contact.dart';
 import 'db/database_helper.dart';
@@ -13,17 +13,14 @@ void main() async {
   await initPlatformDb();
 
   final dbHelper = sl<DatabaseHelper>();
-  final model = sl<ContactGroupsModel>();
 
   await dbHelper.seedDatabase(allContacts, generateSeedData());
-  final dbContacts = await dbHelper.getAllContacts();
-  final memberships = await dbHelper.getGroupMemberships();
-  print(
-    'Startup: Loaded ${dbContacts.length} contacts and ${memberships.length} group membership entries.',
-  );
-  model.initializeFromDb(dbContacts, memberships);
 
-  runApp(const RolodexApp());
+  runApp(
+    const ProviderScope(
+      child: RolodexApp(),
+    ),
+  );
 }
 
 class RolodexApp extends StatelessWidget {

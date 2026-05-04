@@ -1,7 +1,8 @@
 import 'contact.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:collection';
 import '../db/database_helper.dart';
+import '../di.dart';
 
 typedef AlphabetizedContactMap = SplayTreeMap<String, List<Contact>>;
 
@@ -98,42 +99,28 @@ List<ContactGroup> generateSeedData() {
   return [allPhone, friends, work];
 }
 
-class ContactGroupsModel extends ChangeNotifier {
-  ContactGroupsModel()
-    : _listsNotifier = ValueNotifier([
-        ContactGroup(
-          id: 0,
-          permanent: true,
-          label: 'iPhone',
-          title: 'All contacts',
-          contacts: [],
-        ),
-        ContactGroup(id: 1, label: 'Friends', contacts: []),
-        ContactGroup(id: 2, label: 'Work', contacts: []),
-      ]),
-      super();
-  final ValueNotifier<List<ContactGroup>> _listsNotifier;
+class ContactGroupsNotifier extends AsyncNotifier<List<ContactGroup>> {
+  @override
+  Future<List<ContactGroup>> build() async {
+    final dbHelper = sl<DatabaseHelper>();
+    final dbContacts = await dbHelper.getAllContacts();
+    final memberships = await dbHelper.getGroupMemberships();
 
-  ValueNotifier<List<ContactGroup>> get listsNotifier => _listsNotifier;
+    final lists = [
+      ContactGroup(
+        id: 0,
+        permanent: true,
+        label: 'iPhone',
+        title: 'All contacts',
+      ),
+      ContactGroup(id: 1, label: 'Friends'),
+      ContactGroup(id: 2, label: 'Work'),
+    ];
 
-  List<ContactGroup> get lists => _listsNotifier.value;
-
-  ContactGroup findContactList(int id) {
-    return lists[id];
-  }
-
- 
-
-  void initializeFromDb(
-    List<Contact> dbContacts,
-    Map<int, List<int>> memberships,
-  ) {
     final contactById = {for (final c in dbContacts) c.id: c};
 
     for (final group in lists) {
-      group._contacts.clear();
       if (group.id == 0) {
-        // add everything to all contacts
         group._contacts.addAll(dbContacts);
       } else {
         final ids = memberships[group.id] ?? [];
@@ -144,8 +131,7 @@ class ContactGroupsModel extends ChangeNotifier {
       }
       _sortContacts(group._contacts);
     }
-
-    _listsNotifier.notifyListeners();
+    return lists;
   }
 
   Future<Contact> addContactToList({
@@ -169,7 +155,7 @@ class ContactGroupsModel extends ChangeNotifier {
       avatarUrl: avatarUrl,
     );
 
-    final newId = await DatabaseHelper.instance.insertContact(contactToInsert);
+    final newId = await sl<DatabaseHelper>().insertContact(contactToInsert);
 
     final contact = Contact(
       id: newId,
@@ -183,48 +169,48 @@ class ContactGroupsModel extends ChangeNotifier {
     );
 
     if (listId != 0) {
-      await DatabaseHelper.instance.insertGroupMembership(listId, newId);
+      await sl<DatabaseHelper>().insertGroupMembership(listId, newId);
     }
 
-    final target = findContactList(listId);
+    final currentLists = state.value!;
+    final target = currentLists.firstWhere((l) => l.id == listId);
     target._contacts.add(contact);
     _sortContacts(target._contacts);
 
     if (listId != 0) {
-      final allList = findContactList(0);
+      final allList = currentLists.firstWhere((l) => l.id == 0);
       allList._contacts.add(contact);
       _sortContacts(allList._contacts);
     }
 
-    _listsNotifier.notifyListeners();
+    state = AsyncData(List.from(currentLists));
     return contact;
   }
 
   Future<void> deleteContact(int contactId) async {
-    await DatabaseHelper.instance.deleteContact(contactId);
-    for (final group in lists) {
+    await sl<DatabaseHelper>().deleteContact(contactId);
+    final currentLists = state.value!;
+    for (final group in currentLists) {
       group._contacts.removeWhere((c) => c.id == contactId);
     }
-    _listsNotifier.notifyListeners();
+    state = AsyncData(List.from(currentLists));
   }
 
   Future<void> updateContact(Contact updatedContact) async {
-    await DatabaseHelper.instance.updateContact(updatedContact);
-    for (final group in lists) {
-      final index = group._contacts.indexWhere(
-        (c) => c.id == updatedContact.id,
-      );
+    await sl<DatabaseHelper>().updateContact(updatedContact);
+    final currentLists = state.value!;
+    for (final group in currentLists) {
+      final index = group._contacts.indexWhere((c) => c.id == updatedContact.id);
       if (index != -1) {
         group._contacts[index] = updatedContact;
         _sortContacts(group._contacts);
       }
     }
-    _listsNotifier.notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    _listsNotifier.dispose();
-    super.dispose();
+    state = AsyncData(List.from(currentLists));
   }
 }
+
+final contactGroupsProvider =
+    AsyncNotifierProvider<ContactGroupsNotifier, List<ContactGroup>>(
+      () => ContactGroupsNotifier(),
+    );
