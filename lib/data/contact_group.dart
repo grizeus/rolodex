@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:collection';
 import '../db/database_helper.dart';
 import '../di.dart';
+import '../services/logger_service.dart';
+import 'error_notifier.dart';
 
 typedef AlphabetizedContactMap = SplayTreeMap<String, List<Contact>>;
 
@@ -134,7 +136,7 @@ class ContactGroupsNotifier extends AsyncNotifier<List<ContactGroup>> {
     return lists;
   }
 
-  Future<Contact> addContactToList({
+  Future<Contact?> addContactToList({
     required int listId,
     required String firstName,
     String? middleName,
@@ -144,69 +146,95 @@ class ContactGroupsNotifier extends AsyncNotifier<List<ContactGroup>> {
     String? email,
     String? avatarUrl,
   }) async {
-    final contactToInsert = Contact(
-      id: 0,
-      firstName: firstName,
-      middleName: middleName,
-      lastName: lastName,
-      suffix: suffix,
-      phone: phone,
-      email: email,
-      avatarUrl: avatarUrl,
-    );
+    try {
+      final contactToInsert = Contact(
+        id: 0,
+        firstName: firstName,
+        middleName: middleName,
+        lastName: lastName,
+        suffix: suffix,
+        phone: phone,
+        email: email,
+        avatarUrl: avatarUrl,
+      );
 
-    final newId = await sl<DatabaseHelper>().insertContact(contactToInsert);
+      final newId = await sl<DatabaseHelper>().insertContact(contactToInsert);
 
-    final contact = Contact(
-      id: newId,
-      firstName: firstName,
-      middleName: middleName,
-      lastName: lastName,
-      suffix: suffix,
-      phone: phone,
-      email: email,
-      avatarUrl: avatarUrl,
-    );
+      final contact = Contact(
+        id: newId,
+        firstName: firstName,
+        middleName: middleName,
+        lastName: lastName,
+        suffix: suffix,
+        phone: phone,
+        email: email,
+        avatarUrl: avatarUrl,
+      );
 
-    if (listId != 0) {
-      await sl<DatabaseHelper>().insertGroupMembership(listId, newId);
+      if (listId != 0) {
+        await sl<DatabaseHelper>().insertGroupMembership(listId, newId);
+      }
+
+      final currentLists = state.value!;
+      final target = currentLists.firstWhere((l) => l.id == listId);
+      target._contacts.add(contact);
+      _sortContacts(target._contacts);
+
+      if (listId != 0) {
+        final allList = currentLists.firstWhere((l) => l.id == 0);
+        allList._contacts.add(contact);
+        _sortContacts(allList._contacts);
+      }
+
+      state = AsyncData(List.from(currentLists));
+      return contact;
+    } catch (e, stack) {
+      sl<LoggerService>().e('Failed to add contact', e, stack);
+      ref.read(uiErrorProvider.notifier).showError(
+        'Failed to add contact: $e',
+        title: 'Database Error',
+      );
+      return null;
     }
-
-    final currentLists = state.value!;
-    final target = currentLists.firstWhere((l) => l.id == listId);
-    target._contacts.add(contact);
-    _sortContacts(target._contacts);
-
-    if (listId != 0) {
-      final allList = currentLists.firstWhere((l) => l.id == 0);
-      allList._contacts.add(contact);
-      _sortContacts(allList._contacts);
-    }
-
-    state = AsyncData(List.from(currentLists));
-    return contact;
   }
 
   Future<void> deleteContact(int contactId) async {
-    await sl<DatabaseHelper>().deleteContact(contactId);
-    final currentLists = state.value!;
-    for (final group in currentLists) {
-      group._contacts.removeWhere((c) => c.id == contactId);
+    try {
+      await sl<DatabaseHelper>().deleteContact(contactId);
+      final currentLists = state.value!;
+      for (final group in currentLists) {
+        group._contacts.removeWhere((c) => c.id == contactId);
+      }
+      state = AsyncData(List.from(currentLists));
+    } catch (e, stack) {
+      sl<LoggerService>().e('Failed to delete contact', e, stack);
+      ref.read(uiErrorProvider.notifier).showError(
+        'Failed to delete contact: $e',
+        title: 'Database Error',
+      );
     }
-    state = AsyncData(List.from(currentLists));
   }
 
   Future<void> updateContact(Contact updatedContact) async {
-    await sl<DatabaseHelper>().updateContact(updatedContact);
-    final currentLists = state.value!;
-    for (final group in currentLists) {
-      final index = group._contacts.indexWhere((c) => c.id == updatedContact.id);
-      if (index != -1) {
-        group._contacts[index] = updatedContact;
-        _sortContacts(group._contacts);
+    try {
+      await sl<DatabaseHelper>().updateContact(updatedContact);
+      final currentLists = state.value!;
+      for (final group in currentLists) {
+        final index =
+            group._contacts.indexWhere((c) => c.id == updatedContact.id);
+        if (index != -1) {
+          group._contacts[index] = updatedContact;
+          _sortContacts(group._contacts);
+        }
       }
+      state = AsyncData(List.from(currentLists));
+    } catch (e, stack) {
+      sl<LoggerService>().e('Failed to update contact', e, stack);
+      ref.read(uiErrorProvider.notifier).showError(
+        'Failed to update contact: $e',
+        title: 'Database Error',
+      );
     }
-    state = AsyncData(List.from(currentLists));
   }
 }
 
