@@ -1,20 +1,19 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:rolodex/db/database_helper.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/contact.dart';
 import '../data/contact_group.dart';
-import '../di.dart';
 
-class ContactDetailsPage extends StatefulWidget {
+class ContactDetailsPage extends ConsumerStatefulWidget {
   const ContactDetailsPage({super.key, required this.contactId});
 
   final int contactId;
 
   @override
-  State<ContactDetailsPage> createState() => _ContactDetailsPageState();
+  ConsumerState<ContactDetailsPage> createState() => _ContactDetailsPageState();
 }
 
-class _ContactDetailsPageState extends State<ContactDetailsPage> {
+class _ContactDetailsPageState extends ConsumerState<ContactDetailsPage> {
   late Contact _contact;
   bool _isEditing = false;
 
@@ -26,7 +25,12 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
   late final TextEditingController _avatarUrlController;
 
   Contact _findContact(int id) {
-    return sl<ContactGroupsModel>().findContactList(0).contacts.firstWhere(
+    final groups = ref.read(contactGroupsProvider).value ?? [];
+    final allContactsGroup = groups.firstWhere(
+      (g) => g.id == 0,
+      orElse: () => ContactGroup(id: 0, label: 'All'),
+    );
+    return allContactsGroup.contacts.firstWhere(
       (c) => c.id == id,
       orElse: () => Contact(id: id, firstName: 'Unknown', lastName: ''),
     );
@@ -80,7 +84,7 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
             : _avatarUrlController.text.trim(),
       );
 
-      await sl<ContactGroupsModel>().updateContact(updatedContact);
+      await ref.read(contactGroupsProvider.notifier).updateContact(updatedContact);
 
       setState(() {
         _contact = updatedContact;
@@ -344,11 +348,12 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
           CupertinoActionSheetAction(
             isDestructiveAction: true,
             onPressed: () async {
-              await sl<ContactGroupsModel>().deleteContact(_contact.id);
-              if (mounted) {
-                Navigator.of(context).pop(); // pop action sheet
-                Navigator.of(context).pop(); // pop details page
-              }
+              final navigator = Navigator.of(context);
+              await ref
+                  .read(contactGroupsProvider.notifier)
+                  .deleteContact(_contact.id);
+              navigator.pop(); // pop action sheet
+              navigator.pop(); // pop details page
             },
             child: const Text('Delete'),
           ),

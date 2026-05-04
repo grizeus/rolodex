@@ -1,15 +1,15 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rolodex/screens/contacts.dart';
 
 import '../data/contact.dart';
 import '../data/contact_group.dart';
-import '../di.dart';
 
-class ContactGroupsPage extends StatelessWidget {
+class ContactGroupsPage extends ConsumerWidget {
   const ContactGroupsPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return _ContactGroupsView(
       selectedListId: 0,
       onListSelected: (list) => Navigator.of(context).push(
@@ -22,16 +22,15 @@ class ContactGroupsPage extends StatelessWidget {
   }
 }
 
-class _ContactGroupsView extends StatelessWidget {
+class _ContactGroupsView extends ConsumerWidget {
   const _ContactGroupsView({required this.onListSelected, this.selectedListId});
 
   final int? selectedListId;
   final Function(ContactGroup) onListSelected;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return CupertinoPageScaffold(
-      // backgroundColor: CupertinoColors.systemGrey,
       child: CustomScrollView(
         slivers: [
           CupertinoSliverNavigationBar(
@@ -45,35 +44,38 @@ class _ContactGroupsView extends StatelessWidget {
             ),
           ),
           SliverFillRemaining(
-            child: ValueListenableBuilder<List<ContactGroup>>(
-              valueListenable: sl<ContactGroupsModel>().listsNotifier,
-              builder: (context, contactLists, child) {
-                const groupIcon = Icon(
-                  CupertinoIcons.group,
-                  weight: 900,
-                  size: 32,
-                );
+            child: ref.watch(contactGroupsProvider).when(
+                  data: (contactLists) {
+                    const groupIcon = Icon(
+                      CupertinoIcons.group,
+                      weight: 900,
+                      size: 32,
+                    );
 
-                const pairIcon = Icon(
-                  CupertinoIcons.person_2,
-                  weight: 900,
-                  size: 24,
-                );
+                    const pairIcon = Icon(
+                      CupertinoIcons.person_2,
+                      weight: 900,
+                      size: 24,
+                    );
 
-                return CupertinoListSection.insetGrouped(
-                  header: const Text('Contacts'),
-                  children: [
-                    for (final ContactGroup contactList in contactLists)
-                      CupertinoListTile(
-                        leading: contactList.id == 0 ? groupIcon : pairIcon,
-                        title: Text(contactList.label),
-                        trailing: _buildTrailing(contactList.contacts, context),
-                        onTap: () => onListSelected(contactList),
-                      ),
-                  ],
-                );
-              },
-            ),
+                    return CupertinoListSection.insetGrouped(
+                      header: const Text('Contacts'),
+                      children: [
+                        for (final ContactGroup contactList in contactLists)
+                          CupertinoListTile(
+                            leading: contactList.id == 0 ? groupIcon : pairIcon,
+                            title: Text(contactList.label),
+                            trailing:
+                                _buildTrailing(contactList.contacts, context),
+                            onTap: () => onListSelected(contactList),
+                          ),
+                      ],
+                    );
+                  },
+                  loading:
+                      () => const Center(child: CupertinoActivityIndicator()),
+                  error: (err, stack) => Center(child: Text('Error: $err')),
+                ),
           ),
         ],
       ),
@@ -99,7 +101,7 @@ class _ContactGroupsView extends StatelessWidget {
   }
 }
 
-class ContactGroupsSidebar extends StatelessWidget {
+class ContactGroupsSidebar extends ConsumerWidget {
   const ContactGroupsSidebar({
     super.key,
     required this.selectedListId,
@@ -110,7 +112,7 @@ class ContactGroupsSidebar extends StatelessWidget {
   final Function(int) onListSelected;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return _ContactGroupsView(
       selectedListId: selectedListId,
       onListSelected: (list) => onListSelected(list.id),
