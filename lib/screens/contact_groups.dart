@@ -3,7 +3,7 @@ import 'package:rolodex/screens/contacts.dart';
 
 import '../data/contact.dart';
 import '../data/contact_group.dart';
-import '../main.dart';
+import '../di.dart';
 
 class ContactGroupsPage extends StatelessWidget {
   const ContactGroupsPage({super.key});
@@ -46,7 +46,7 @@ class _ContactGroupsView extends StatelessWidget {
           ),
           SliverFillRemaining(
             child: ValueListenableBuilder<List<ContactGroup>>(
-              valueListenable: contactGroupsModel.listsNotifier,
+              valueListenable: sl<ContactGroupsModel>().listsNotifier,
               builder: (context, contactLists, child) {
                 const groupIcon = Icon(
                   CupertinoIcons.group,
