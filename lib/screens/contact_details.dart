@@ -1,10 +1,10 @@
-import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/contact.dart';
 import '../data/contact_group.dart';
 import '../di.dart';
 import '../services/image_service.dart';
+import '../utils/image_helper.dart';
 
 class ContactDetailsPage extends ConsumerStatefulWidget {
   const ContactDetailsPage({super.key, required this.contactId});
@@ -75,11 +75,7 @@ class _ContactDetailsPageState extends ConsumerState<ContactDetailsPage> {
   }
 
   ImageProvider? _getAvatarImage(String? avatarUrl) {
-    if (avatarUrl == null || avatarUrl.isEmpty) return null;
-    if (avatarUrl.startsWith('http')) {
-      return NetworkImage(avatarUrl);
-    }
-    return FileImage(File(avatarUrl));
+    return getImageProvider(avatarUrl);
   }
 
   Future<void> _toggleEdit() async {

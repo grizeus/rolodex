@@ -1,4 +1,5 @@
-import 'dart:io';
+import 'dart:io' show File;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
@@ -19,6 +20,13 @@ class ImageService {
       );
 
       if (pickedFile == null) return null;
+
+      if (kIsWeb) {
+        // On web, we cannot save to local file system in the same way.
+        // We return the path which is a blob URL.
+        _logger.i('Image picked on web: ${pickedFile.path}');
+        return pickedFile.path;
+      }
 
       final directory = await getApplicationDocumentsDirectory();
       final String fileName = 'avatar_${DateTime.now().millisecondsSinceEpoch}${p.extension(pickedFile.path)}';
