@@ -1,4 +1,5 @@
-import 'dart:io';
+import 'dart:io' show File, FileMode;
+import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
 import 'package:logger/logger.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
@@ -18,15 +19,25 @@ class FileLogOutput extends LogOutput {
 
 class LoggerService {
   late Logger _logger;
-  late File _logFile;
+  File? _logFile;
 
   Future<void> init() async {
-    final directory = await getApplicationDocumentsDirectory();
-    final logPath = p.join(directory.path, 'app_logs.txt');
-    _logFile = File(logPath);
+    final outputs = <LogOutput>[ConsoleOutput()];
 
-    if (!await _logFile.exists()) {
-      await _logFile.create();
+    if (!kIsWeb) {
+      try {
+        final directory = await getApplicationDocumentsDirectory();
+        final logPath = p.join(directory.path, 'app_logs.txt');
+        _logFile = File(logPath);
+
+        if (!await _logFile!.exists()) {
+          await _logFile!.create();
+        }
+        outputs.add(FileLogOutput(file: _logFile!));
+      } catch (e) {
+        // Fallback if file logging fails
+        debugPrint('Failed to initialize file logger: $e');
+      }
     }
 
     _logger = Logger(
@@ -34,14 +45,11 @@ class LoggerService {
         methodCount: 0,
         errorMethodCount: 8,
         lineLength: 120,
-        colors: true,
+        colors: !kIsWeb, // Colors can be messy in some browser consoles
         printEmojis: true,
         dateTimeFormat: DateTimeFormat.dateAndTime,
       ),
-      output: MultiOutput([
-        ConsoleOutput(),
-        FileLogOutput(file: _logFile),
-      ]),
+      output: MultiOutput(outputs),
     );
   }
 
@@ -51,5 +59,5 @@ class LoggerService {
   void e(String message, [dynamic error, StackTrace? stackTrace]) =>
       _logger.e(message, error: error, stackTrace: stackTrace);
 
-  String get logFilePath => _logFile.path;
+  String get logFilePath => _logFile?.path ?? 'No log file on web';
 }

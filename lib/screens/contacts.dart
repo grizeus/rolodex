@@ -1,10 +1,10 @@
-import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/contact_group.dart';
 import '../data/contact.dart';
+import '../utils/image_helper.dart';
 import 'contact_details.dart';
 
 class ContactListsPage extends ConsumerWidget {
@@ -312,9 +312,7 @@ class ContactListSection extends StatelessWidget {
                       image: (contact.avatarUrl != null &&
                               contact.avatarUrl!.isNotEmpty)
                           ? DecorationImage(
-                              image: contact.avatarUrl!.startsWith('http')
-                                  ? NetworkImage(contact.avatarUrl!)
-                                  : FileImage(File(contact.avatarUrl!)) as ImageProvider,
+                              image: getImageProvider(contact.avatarUrl),
                               fit: BoxFit.cover,
                             )
                           : null,
