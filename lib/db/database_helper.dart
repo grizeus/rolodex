@@ -3,6 +3,8 @@ import 'package:sqflite/sqflite.dart';
 
 import '../data/contact.dart';
 import '../data/contact_group.dart';
+import '../di.dart';
+import '../services/logger_service.dart';
 import 'database_migrations.dart';
 
 class DatabaseHelper {
@@ -11,6 +13,8 @@ class DatabaseHelper {
   static Database? _database;
 
   DatabaseHelper._init();
+
+  final _logger = sl<LoggerService>();
 
   Future<Database> get database async {
     if (_database != null) return _database!;
@@ -64,7 +68,7 @@ class DatabaseHelper {
       where: 'id = ?',
       whereArgs: [id],
     );
-    print('DB: Deleted contact $id, rows affected: $result');
+    _logger.i('DB: Deleted contact $id, rows affected: $result');
     return result;
   }
 
@@ -76,7 +80,7 @@ class DatabaseHelper {
       where: 'id = ?',
       whereArgs: [contact.id],
     );
-    print('DB: Updated contact ${contact.id}, rows affected: $result');
+    _logger.i('DB: Updated contact ${contact.id}, rows affected: $result');
     return result;
   }
 
@@ -87,7 +91,7 @@ class DatabaseHelper {
       map.remove('id');
     }
     final id = await db.insert('contacts', map);
-    print('DB: Inserted contact with new id: $id');
+    _logger.i('DB: Inserted contact with new id: $id');
     return id;
   }
 
@@ -101,10 +105,10 @@ class DatabaseHelper {
       await db.rawQuery('SELECT COUNT(*) FROM contacts'),
     );
 
-    print('Database check: $count contacts found.');
+    _logger.i('Database check: $count contacts found.');
 
     if (count == 0) {
-      print('Seeding database with ${initialContacts.length} contacts...');
+      _logger.i('Seeding database with ${initialContacts.length} contacts...');
       for (final contact in initialContacts) {
         final map = contact.toMap();
         map.remove('id'); // let SQLite generate IDs
@@ -117,7 +121,7 @@ class DatabaseHelper {
     );
 
     if (memberCount == 0) {
-      print('Seeding group memberships...');
+      _logger.i('Seeding group memberships...');
       for (final group in initialGroups) {
         if (group.id == 0) continue; // Skip "All contacts" virtual group
         for (final contact in group.contacts) {
@@ -133,7 +137,7 @@ class DatabaseHelper {
           }
         }
       }
-      print('Seeding memberships complete.');
+      _logger.i('Seeding memberships complete.');
     }
   }
 
